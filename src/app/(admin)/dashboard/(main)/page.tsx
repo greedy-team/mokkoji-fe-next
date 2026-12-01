@@ -1,8 +1,8 @@
-import { redirect } from 'next/navigation';
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import AdminMainView from '@/views/admin/ui/AdminMainView';
 import AdminDashboardView from '@/views/admin/ui/AdminDashboardView';
 import getAdminInfo from '@/features/admin/api/getAdminInfo';
+import DashboardForceLogout from '@/features/admin/ui/DashboardForceLogout';
 import getDashboardData from '@/features/admin/api/getDashboardData';
 import getServerQueryClient from '@/shared/lib/get-query-client';
 import prefetchAdminClubs from '@/entities/admin/api/prefetchAdminClubs';
@@ -20,7 +20,7 @@ async function DashboardPage({ searchParams }: DashboardPageProps) {
     if (adminInfoResult.status >= 500) {
       throw new Error(adminInfoResult.message);
     }
-    redirect('/api/auth/dashboard-logout');
+    return <DashboardForceLogout />;
   }
 
   const adminInfo = adminInfoResult.data;

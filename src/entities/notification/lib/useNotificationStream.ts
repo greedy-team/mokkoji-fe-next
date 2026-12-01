@@ -39,8 +39,6 @@ function useNotificationStream() {
   routerRef.current = router;
   queryClientRef.current = queryClient;
 
-  // refresh() 후 서버가 다시 내려준 role을 반영한다. 아직 비었을 때만 채우면
-  // 갱신된 값이 들어오지 않아, 같은 변경을 재연결마다 다시 적용한다.
   if (session?.role !== undefined) {
     roleRef.current = session.role;
   }
@@ -53,16 +51,8 @@ function useNotificationStream() {
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
 
-    // 서버의 getSession()이 매 요청 백엔드에서 role을 다시 읽으므로,
-    // 화면을 새로 그리게 하는 것만으로 최신 권한이 반영된다.
-    const syncSessionRole = () => {
-      routerRef.current.refresh();
-    };
-
     const connect = () => {
-      // EventSource는 헤더를 못 붙이지만 withCredentials로 쿠키는 보낸다.
-      // 백엔드가 스트림 응답에 Allow-Origin(정확한 출처)과
-      // Allow-Credentials를 주므로 중계 없이 직접 연결한다.
+      // EventSource는 Authorization 헤더를 못 붙여 쿠키로만 인증할 수 있다
       source = new EventSource(SUBSCRIBE_URL, { withCredentials: true });
 
       source.addEventListener('open', () => {
@@ -78,7 +68,7 @@ function useNotificationStream() {
             roleRef.current,
             payload.role,
           );
-          if (shouldUpdate) syncSessionRole();
+          if (shouldUpdate) routerRef.current.refresh();
         } catch {
           // connect 페이로드가 깨져도 연결 자체는 유지한다
         }
@@ -99,9 +89,9 @@ function useNotificationStream() {
         }
       });
 
-      // router.refresh()만 하면 쿠키의 낡은 role을 서버가 다시 읽어 화면이 그대로다
+      // 서버가 매 요청 백엔드에서 role을 읽으므로 다시 그리기만 하면 된다
       source.addEventListener(SSE_EVENTS.ROLE_CHANGED, () => {
-        syncSessionRole();
+        routerRef.current.refresh();
       });
 
       // EventSource의 자동 재연결은 끌 수도 횟수를 제한할 수도 없어서,

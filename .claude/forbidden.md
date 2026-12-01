@@ -74,11 +74,11 @@ The accepted client-side pattern is a component reading an already-hydrated cach
 
 ### Raw `fetch` and ad-hoc ky instances
 
-Never call `fetch` directly, and never call `ky.create` outside `shared/api/`. Pick one of the five preconfigured instances.
+Never call `fetch` directly, and never call `ky.create` outside `shared/api/`. Pick one of the preconfigured instances.
 
 **Why:** the instances carry auth injection, the `server-only` / browser guards, and the base URL. A hand-rolled call quietly ships without any of them.
 
-Exceptions: `shared/lib/admin-request.ts` calls bare `ky` on purpose — it *is* the dashboard proxy layer and must control `throwHttpErrors` and headers itself. The middleware (Edge Runtime) uses native `fetch` for token refresh. `client-api` retries a request with bare `ky` after refreshing, so the retry does not loop through its own hooks.
+Exceptions: the middleware (Edge Runtime) uses native `fetch` for token refresh. `client-api` and `dashboard-client-api` retry a request with bare `ky` after refreshing, so the retry does not loop through their own hooks.
 
 ### Crossing the server/client boundary with the wrong client
 

@@ -11,9 +11,10 @@ All HTTP goes through a preconfigured ky instance in `shared/api/`.
 | `shared/api/server-api.ts`    | server       | none                                      | Anonymous reads whose response is identical for everyone |
 | `shared/api/auth-api.ts`      | server only  | forwards the user's auth cookies, auto-injected | Reads and Server Actions whose response is per-user |
 | `shared/api/client-api.ts`    | browser only | backend HttpOnly cookies (`credentials: 'include'`) | Client-side reads and mutations, straight to the backend |
-| `shared/api/dashboard-api.ts` | server only  | dashboard session Bearer                  | Admin dashboard endpoints                               |
+| `shared/api/dashboard-api.ts` | server only  | forwards the admin auth cookies, auto-injected | Admin dashboard reads and Server Actions          |
+| `shared/api/dashboard-client-api.ts` | browser only | backend admin HttpOnly cookies (`credentials: 'include'`) | Admin dashboard client-side reads and mutations |
 
-`auth-api`, `dashboard-api`, and every `getServer*` function import `'server-only'`. `client-api` throws if it is reached on the server. These two guards are the enforcement.
+`auth-api`, `dashboard-api`, and every `getServer*` function import `'server-only'`. `client-api` and `dashboard-client-api` throw if they are reached on the server. These two guards are the enforcement.
 
 `client-api` has `prefixUrl` set to the backend (`NEXT_PUBLIC_API_URL`), so paths are backend paths with no leading slash: `clientApi.get('favorites')`.
 
@@ -86,10 +87,11 @@ browser : client component → queries.ts → getClient*() → clientApi ──(
 server  : RSC / Server Action → auth-api ──(forwards the two auth cookies + Origin)──▶ backend
 ```
 
-- **No proxy Route Handlers.** The browser calls the backend directly. Route Handlers remain only where the browser cannot call the backend itself: the Kakao OAuth callback (it relays the backend's `Set-Cookie` with `relaySetCookies`) and the dashboard (`requestByAdmin`, separate session).
+- **No proxy Route Handlers.** The browser calls the backend directly. Route Handlers remain only where a server-side call must hand the backend's `Set-Cookie` to the browser with `relaySetCookies`: the Kakao OAuth callback and the dashboard login/logout (`api/auth/dashboard-login`, `api/auth/dashboard-logout`).
 - **Token refresh** happens in two places, both sending the `refresh_token` cookie to `users/auth/refresh`:
   - middleware, before a server render, when the access token is missing or about to expire (`needsTokenRefresh`); the new cookies go to the browser and to the same request's RSC (`applySetCookie`).
   - `client-api`, when a browser request gets 401; it refreshes once (shared across concurrent requests) and retries.
+- **Admin dashboard** uses its own cookies, `admin_access_token` / `admin_refresh_token`, so an admin login never overwrites a user login in the same browser. The backend reads only the admin cookies on `/admin/**` and only the user cookies elsewhere. Refresh goes to `admin/auth/refresh` from the same two places: `middleware/dashboard-auth.ts` and `dashboard-client-api` on 401. Backend logout always returns expired cookies, even for a missing or expired token, because the cookies are on `Domain=.mokkoji.site` and Next cannot delete them itself.
 - **Who is logged in** comes from the backend, not from a cookie value. `getSession()` (`shared/lib/cookie-session.ts`) calls `GET users` and is `cache`-wrapped, so one request makes one call no matter how many components ask. The root layout passes its result to `AppSessionProvider`; client components read `useSession()` and never fetch it again. App Router keeps layouts across navigations, so the server call happens on a full load and on pages that check the role themselves (admin layouts, post-recruitment, my page).
 - **State-changing requests** from the server carry `Origin: NEXT_PUBLIC_BASE_URL`, because the backend checks the origin of cookie-authenticated POST/PUT/PATCH/DELETE.
 

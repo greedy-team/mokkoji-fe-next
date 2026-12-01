@@ -77,6 +77,35 @@ test('페이지를 떠날 때도 연결을 닫는다', () => {
   );
 });
 
+test('권한 변경 시 클라이언트 세션도 함께 갱신한다', () => {
+  // AppSessionProvider는 initialSession을 useState 초기값으로만 쓴다.
+  // router.refresh()가 새 세션을 내려줘도 그 state는 그대로라,
+  // session.role을 읽는 "동아리 관리" 링크가 승격 전 권한으로 계속 막는다.
+  // 서버 트리와 클라이언트 세션을 같이 갱신해야 한다.
+  assert.match(
+    source,
+    /refreshSessionRef\.current\(\)/,
+    'useSession().refresh를 부르지 않으면 클라이언트 세션이 낡은 채로 남는다',
+  );
+
+  const applyBody = source.slice(
+    source.indexOf('const applyRoleChange'),
+    source.indexOf('let source: EventSource'),
+  );
+  assert.match(
+    applyBody,
+    /routerRef\.current\.refresh\(\)/,
+    '서버 트리도 함께 다시 그려야 한다',
+  );
+
+  // 두 경로(connect 복구, role-changed) 모두 같은 처리를 타야 한다
+  const calls = source.match(/applyRoleChange\(\)/g) ?? [];
+  assert.ok(
+    calls.length >= 2,
+    `권한 변경 경로가 ${calls.length}곳만 갱신한다. connect와 role-changed 둘 다 적용할 것`,
+  );
+});
+
 test('connect는 role이 실제로 달라졌을 때만 화면을 새로 그린다', () => {
   // connect는 재연결마다 온다. 매번 refresh()를 부르면 진행 중인 문서·API
   // 요청이 취소된다(실제로 겪음). 세션과 다를 때만 갱신해야 한다.

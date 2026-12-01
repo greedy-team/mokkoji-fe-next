@@ -27,7 +27,7 @@ const MAX_RETRY_DELAY = 60000;
  * 연결을 열지 않는다. 열면 401에서 EventSource가 무한 재연결한다.
  */
 function useNotificationStream() {
-  const { session, status } = useSession();
+  const { session, status, refresh } = useSession();
   const queryClient = useQueryClient();
   const router = useRouter();
 
@@ -35,8 +35,10 @@ function useNotificationStream() {
   // effect가 재실행되고 연결이 중복으로 쌓인다
   const roleRef = useRef<UserRole | undefined>(session?.role);
   const routerRef = useRef(router);
+  const refreshSessionRef = useRef(refresh);
   const queryClientRef = useRef(queryClient);
   routerRef.current = router;
+  refreshSessionRef.current = refresh;
   queryClientRef.current = queryClient;
 
   if (session?.role !== undefined) {
@@ -45,6 +47,13 @@ function useNotificationStream() {
 
   useEffect(() => {
     if (status !== 'authenticated') return undefined;
+
+    // 서버 트리만 다시 그리면 AppSessionProvider의 state는 그대로다. 그 값을
+    // 읽는 "동아리 관리" 링크가 승격 전 권한으로 계속 막으므로 함께 갱신한다.
+    const applyRoleChange = () => {
+      routerRef.current.refresh();
+      refreshSessionRef.current();
+    };
 
     let source: EventSource;
     let retryCount = 0;
@@ -68,7 +77,7 @@ function useNotificationStream() {
             roleRef.current,
             payload.role,
           );
-          if (shouldUpdate) routerRef.current.refresh();
+          if (shouldUpdate) applyRoleChange();
         } catch {
           // connect 페이로드가 깨져도 연결 자체는 유지한다
         }
@@ -89,9 +98,8 @@ function useNotificationStream() {
         }
       });
 
-      // 서버가 매 요청 백엔드에서 role을 읽으므로 다시 그리기만 하면 된다
       source.addEventListener(SSE_EVENTS.ROLE_CHANGED, () => {
-        routerRef.current.refresh();
+        applyRoleChange();
       });
 
       // EventSource의 자동 재연결은 끌 수도 횟수를 제한할 수도 없어서,

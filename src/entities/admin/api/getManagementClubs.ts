@@ -1,4 +1,4 @@
-import ky from 'ky';
+import dashboardClientApi from '@/shared/api/dashboard-client-api';
 import type { Pagination } from '@/shared/model/type';
 import type { AdminClub } from '@/entities/admin/model/types';
 
@@ -23,8 +23,8 @@ async function getManagementClubs(params: Params): Promise<AdminClubsData> {
     searchParams.set('universityCode', params.universityCode);
   }
 
-  const json = await ky
-    .get('/api/admin/clubs', { searchParams })
+  const json = await dashboardClientApi
+    .get('admin/clubs', { searchParams })
     .json<{ data: AdminClubsData }>();
 
   return json.data;

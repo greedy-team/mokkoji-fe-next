@@ -2,14 +2,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { HTTPError } from 'ky';
 import serverApi from '@/shared/api/server-api';
-import { buildDashboardSessionCookie } from '@/shared/lib/dashboard-session';
-
-interface AdminLoginResponse {
-  data?: {
-    accessToken: string;
-    refreshToken: string;
-  };
-}
+import {
+  LEGACY_DASHBOARD_SESSION_COOKIE_NAME,
+  relaySetCookies,
+} from '@/shared/lib/auth-cookie';
 
 export async function POST(req: NextRequest) {
   try {
@@ -18,18 +14,12 @@ export async function POST(req: NextRequest) {
     const loginResponse = await serverApi.post('admin/auth/login', {
       json: { loginId, password },
     });
-    const body: AdminLoginResponse = await loginResponse.json();
 
-    if (!body.data?.accessToken) {
-      return NextResponse.json(
-        { ok: false, message: '로그인 실패' },
-        { status: 401 },
-      );
-    }
-
-    const { accessToken } = body.data;
     const response = NextResponse.json({ ok: true });
-    response.cookies.set(buildDashboardSessionCookie({ accessToken }));
+    // delete 는 NextResponse 내부 쿠키 목록을 기준으로 Set-Cookie 를 다시 쓴다.
+    // relay 보다 뒤에 두면 직접 append 한 인증 쿠키가 지워지므로 순서를 바꾸지 말 것.
+    response.cookies.delete(LEGACY_DASHBOARD_SESSION_COOKIE_NAME);
+    relaySetCookies(loginResponse.headers, response.headers);
     return response;
   } catch (error) {
     if (error instanceof HTTPError) {

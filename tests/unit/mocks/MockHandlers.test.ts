@@ -65,6 +65,8 @@ describe('every endpoint the app calls has a mock handler', () => {
     ['GET', 'admin/club-master-applications?page=1&size=10'],
     ['POST', 'users/auth/refresh'],
     ['POST', 'admin/auth/login'],
+    ['POST', 'admin/auth/refresh'],
+    ['POST', 'admin/auth/logout'],
     ['POST', 'feedbacks'],
     ['POST', 'comments/1'],
     ['PATCH', 'comments/1'],

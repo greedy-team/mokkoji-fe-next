@@ -2,8 +2,8 @@
 
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import useUniversityCode from '@/shared/hooks/useUniversityCode';
-import useClickOutside from '@/shared/model/useClickOutside';
+import useUniversityCode from '@/shared/hooks/use-university-code';
+import useClickOutside from '@/shared/hooks/use-click-outside';
 import { useSession } from '@/shared/lib/session-context';
 import {
   NOTIFICATION_PAGE_SIZE,

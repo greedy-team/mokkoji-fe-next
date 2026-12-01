@@ -77,20 +77,33 @@ test('페이지를 떠날 때도 연결을 닫는다', () => {
   );
 });
 
-test('적용한 role을 기억해 같은 변경을 반복하지 않는다', () => {
-  // 쿠키를 갱신해도 AppSessionProvider의 session은 그대로라, session?.role을
-  // 매 렌더 덮어쓰면 재연결마다 같은 변경이 다시 적용되고 refresh()가 반복된다.
-  // 반복되는 refresh는 진행 중인 문서·API 요청을 취소시킨다(실제로 겪음).
-  assert.doesNotMatch(
-    source,
-    /^\s*roleRef\.current = session\?\.role;\s*$/m,
-    'roleRef를 매 렌더 session?.role로 덮어쓰면 낡은 값이 되살아난다',
+test('connect는 role이 실제로 달라졌을 때만 화면을 새로 그린다', () => {
+  // connect는 재연결마다 온다. 매번 refresh()를 부르면 진행 중인 문서·API
+  // 요청이 취소된다(실제로 겪음). 세션과 다를 때만 갱신해야 한다.
+  const connectHandler = source.slice(
+    source.indexOf('SSE_EVENTS.CONNECT'),
+    source.indexOf('SSE_EVENTS.NOTIFICATION'),
   );
 
   assert.match(
+    connectHandler,
+    /resolveRoleChange\(/,
+    'connect에서 세션 role과 비교하지 않으면 재연결마다 refresh가 돈다',
+  );
+  assert.match(
+    connectHandler,
+    /if \(shouldUpdate\)/,
+    '달라졌을 때만 갱신해야 한다',
+  );
+});
+
+test('서버가 내려준 role을 ref에 반영한다', () => {
+  // refresh() 후 서버가 새 role을 내려준다. 그때 ref를 갱신하지 않으면
+  // 다음 connect가 또 "달라졌다"고 보고 refresh를 반복한다.
+  assert.match(
     source,
-    /roleRef\.current = role;/,
-    '서버에 보내기 전에 적용한 role을 기록해야 중복 적용을 막는다',
+    /if \(session\?\.role !== undefined\) \{\s*roleRef\.current = session\.role;/,
+    '세션의 role을 ref에 반영해야 같은 변경이 반복되지 않는다',
   );
 });
 
@@ -131,17 +144,21 @@ test('언마운트 후에는 재연결하지 않는다', () => {
   );
 });
 
-test('쿠키 갱신이 성공한 뒤에만 role을 기록한다', () => {
-  // 실패했는데 roleRef를 먼저 바꿔두면, 재연결에서 같은 role을 받아도
-  // "이미 반영됨"으로 보고 재시도하지 않는다.
-  const syncCall = source.indexOf('await patchSessionRole(');
-  const okCheck = source.indexOf('if (!ok) return;');
-  const record = source.indexOf('roleRef.current = role;');
+test('백엔드를 직접 구독하고 쿠키를 보낸다', () => {
+  // EventSource는 Authorization 헤더를 못 붙인다. 쿠키 인증으로 바뀌면서
+  // withCredentials로 쿠키를 보내 Next 중계 없이 직접 연결한다.
+  // 빠뜨리면 크로스오리진이라 쿠키가 안 붙어 401이 되고, EventSource가
+  // 무한 재연결한다.
+  assert.match(
+    source,
+    /new EventSource\([^)]*\{\s*withCredentials:\s*true\s*\}/,
+    'withCredentials 없이는 쿠키가 붙지 않아 인증에 실패한다',
+  );
 
-  assert.ok(syncCall !== -1, 'patchSessionRole 호출을 찾지 못했다');
-  assert.ok(
-    syncCall < okCheck && okCheck < record,
-    '서버가 확정한 role을 실패 확인 뒤에 기록해야 다음 connect에서 재시도한다',
+  assert.doesNotMatch(
+    source,
+    /SUBSCRIBE_URL = '\/api\//,
+    '제거된 Next 중계 라우트를 가리키면 404가 된다',
   );
 });
 

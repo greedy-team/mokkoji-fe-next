@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { useSession } from '@/shared/lib/session-context';
 import type { UserRole } from '@/shared/model/type';
-import patchSessionRole from '../api/patchSessionRole';
 import { notificationBaseKey } from '../api/queries';
 import {
   SSE_EVENTS,
@@ -15,7 +14,7 @@ import {
 } from '../model/type';
 import resolveRoleChange from './resolveRoleChange';
 
-const SUBSCRIBE_URL = '/api/notifications/subscribe';
+const SUBSCRIBE_URL = `${process.env.NEXT_PUBLIC_API_URL}/notifications/subscribe`;
 
 const MAX_RETRY_COUNT = 5;
 const BASE_RETRY_DELAY = 3000;
@@ -40,9 +39,9 @@ function useNotificationStream() {
   routerRef.current = router;
   queryClientRef.current = queryClient;
 
-  // 쿠키를 갱신해도 session은 그대로라, 매 렌더 덮어쓰면 이미 반영한 변경을
-  // 또 적용하고 refresh()가 반복된다. 세션이 아직 비었을 때만 초기화한다.
-  if (session?.role !== undefined && roleRef.current === undefined) {
+  // refresh() 후 서버가 다시 내려준 role을 반영한다. 아직 비었을 때만 채우면
+  // 갱신된 값이 들어오지 않아, 같은 변경을 재연결마다 다시 적용한다.
+  if (session?.role !== undefined) {
     roleRef.current = session.role;
   }
 
@@ -54,16 +53,17 @@ function useNotificationStream() {
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
 
-    // 실패하면 roleRef를 그대로 둬서 다음 connect에서 다시 시도하게 한다
-    const syncSessionRole = async () => {
-      const { ok, role, changed } = await patchSessionRole();
-      if (!ok) return;
-      roleRef.current = role;
-      if (changed) routerRef.current.refresh();
+    // 서버의 getSession()이 매 요청 백엔드에서 role을 다시 읽으므로,
+    // 화면을 새로 그리게 하는 것만으로 최신 권한이 반영된다.
+    const syncSessionRole = () => {
+      routerRef.current.refresh();
     };
 
     const connect = () => {
-      source = new EventSource(SUBSCRIBE_URL);
+      // EventSource는 헤더를 못 붙이지만 withCredentials로 쿠키는 보낸다.
+      // 백엔드가 스트림 응답에 Allow-Origin(정확한 출처)과
+      // Allow-Credentials를 주므로 중계 없이 직접 연결한다.
+      source = new EventSource(SUBSCRIBE_URL, { withCredentials: true });
 
       source.addEventListener('open', () => {
         retryCount = 0;

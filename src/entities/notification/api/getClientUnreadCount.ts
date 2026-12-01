@@ -4,7 +4,7 @@ import type { UnreadCountResponse } from '../model/type';
 
 async function getClientUnreadCount(): Promise<number> {
   const response = await clientApi
-    .get('api/notifications/unread-count')
+    .get('notifications/unread-count')
     .json<ApiResponse<UnreadCountResponse>>();
 
   return response.data?.unreadCount ?? 0;

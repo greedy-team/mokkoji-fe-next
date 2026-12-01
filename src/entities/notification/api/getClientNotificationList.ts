@@ -7,7 +7,7 @@ async function getClientNotificationList(params: {
   size: number;
 }): Promise<NotificationsResponse> {
   const response = await clientApi
-    .get('api/notifications', {
+    .get('notifications', {
       searchParams: { page: params.page, size: params.size },
     })
     .json<ApiResponse<NotificationsResponse>>();

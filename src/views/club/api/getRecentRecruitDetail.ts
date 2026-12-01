@@ -1,7 +1,7 @@
 import createErrorResponse from '@/shared/lib/error-message';
 import { ApiResponse } from '@/shared/model/type';
 import api from '@/shared/api/auth-api';
-import { getSession } from '@/shared/lib/cookie-session';
+import getSession from '@/shared/lib/cookie-session';
 import serverApi from '@/shared/api/server-api';
 import type { RecruitmentDetail } from '@/entities/club-detail/model/type';
 
@@ -9,7 +9,7 @@ async function getRecentRecruitDetail(id: number) {
   const session = await getSession();
   try {
     let response: ApiResponse<RecruitmentDetail>;
-    if (session?.accessToken) {
+    if (session) {
       response = await api.get(`recruitments/club/recent/${id}`).json();
     } else {
       response = await serverApi
@@ -19,7 +19,13 @@ async function getRecentRecruitDetail(id: number) {
         })
         .json();
     }
-    if (!response.data) return { ok: false, message: '데이터 없음' };
+    if (!response.data)
+      return {
+        ok: response.ok,
+        status: response.status,
+        message: response.message,
+        data: undefined,
+      };
     return {
       ok: true,
       data: response.data,

@@ -1,5 +1,5 @@
 import 'react-toastify/dist/ReactToastify.css';
-import Header from '@/shared/ui/Header';
+import Header from '@/widgets/header/ui/Header';
 import Footer from '@/shared/ui/Footer';
 import type { Metadata } from 'next';
 import BottomNav from '@/shared/ui/bottom-nav';
@@ -39,7 +39,7 @@ export default async function HomeLayout({
     <div className="flex h-screen w-full flex-col">
       <Header universityCode={universityCode} />
       <main className="flex-1">{children}</main>
-      <Footer />
+      <Footer universityCode={universityCode} />
       <BottomNav />
     </div>
   );

@@ -1,10 +1,10 @@
 'use client';
 
-import useUniversityCode from '@/shared/hooks/useUniversityCode';
+import useUniversityCode from '@/shared/hooks/use-university-code';
 
 import { useReducer } from 'react';
 import { toast } from 'react-toastify';
-import useServerAction from '@/shared/hooks/useServerAction';
+import useServerAction from '@/shared/hooks/use-server-action';
 import { ClubInfoType } from '@/shared/model/type';
 import Input from '@/shared/ui/input';
 import Textarea from '@/shared/ui/textarea';
@@ -12,7 +12,8 @@ import DateRangePicker from '@/shared/ui/calendar/date-range-picker';
 import uploadToPresignedUrl from '@/shared/api/uploadToPresignedUrl';
 import { useRouter } from 'next/navigation';
 import SafeForm from '@/shared/ui/safe-form';
-import useImageUpload from '@/shared/model/useImageUpload';
+import useImageUpload from '@/shared/hooks/use-image-upload';
+import useFormDraft from '@/shared/hooks/use-form-draft';
 import ImageUploadSection from '@/shared/ui/image-upload-section';
 import { RecruitmentFormField, RecruitmentFormData } from '../model/type';
 import recruitmentFormReducer, {
@@ -36,6 +37,7 @@ const fields: RecruitmentFormField[] = [
 
 function PostRecruitmentForm({ clubInfo, clubId }: ClubInfoProp) {
   const [state, dispatch] = useReducer(recruitmentFormReducer, initialState);
+  const draftKey = `post-recruitment:${clubId ?? 'new'}`;
   const {
     imageFiles,
     handleImageChange,
@@ -44,8 +46,15 @@ function PostRecruitmentForm({ clubInfo, clubId }: ClubInfoProp) {
     handleSortEnd,
     onDragOver,
     onDrop,
-  } = useImageUpload();
+    clearImageDraft,
+  } = useImageUpload([], 20, `${draftKey}:images`);
   const { formData, errors } = state;
+
+  const clearDraft = useFormDraft<RecruitmentFormData>({
+    key: draftKey,
+    value: formData,
+    onRestore: (draft) => dispatch({ type: 'RESTORE_DRAFT', formData: draft }),
+  });
   const router = useRouter();
   const universityCode = useUniversityCode();
   const { mutate, isPending } = useServerAction(postRecruitmentForm, {
@@ -65,6 +74,8 @@ function PostRecruitmentForm({ clubInfo, clubId }: ClubInfoProp) {
         toast.error('이미지 업로드에 실패했습니다. 다시 시도해주세요.');
         return;
       }
+      clearDraft();
+      clearImageDraft();
       router.push(`/${universityCode}/club`);
       toast.success('모집 공고가 성공적으로 업로드되었습니다!');
     },

@@ -1,17 +1,18 @@
 'use client';
 
-import useUniversityCode from '@/shared/hooks/useUniversityCode';
+import useUniversityCode from '@/shared/hooks/use-university-code';
 
 import { Suspense, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import uploadToPresignedUrl from '@/shared/api/uploadToPresignedUrl';
 import { ClubInfoType } from '@/shared/model/type';
-import useImageUpload from '@/shared/model/useImageUpload';
+import useImageUpload from '@/shared/hooks/use-image-upload';
+import useFormDraft from '@/shared/hooks/use-form-draft';
 import { Button } from '@/shared/ui/button';
 import DotsPulseLoader from '@/shared/ui/DotsPulseLoader';
 import SharedLoading from '@/shared/ui/loading';
-import useRecruitmentForm from '@/features/admin-recruitment/util/useRecruitmentForm';
+import useRecruitmentForm from '@/features/admin-recruitment/util/use-recruitment-form';
 import postRecruitmentForm from '@/features/admin-recruitment/api/postRecruitmentForm';
 import StepRecruitmentBasicInfo from '@/features/admin-recruitment/ui/steps/step-recruitment-basic-info';
 import StepRecruitmentPostInfo from '@/features/admin-recruitment/ui/steps/step-recruitment-post-info';
@@ -36,11 +37,19 @@ function CreateFlowContent({ clubId, clubInfo }: CreateFlowContainerProps) {
     isBasicInfoValid,
     isContentValid,
     handleNextStep,
+    setFormData,
   } = useRecruitmentForm({ onNextStep: flow.nextStep });
 
   const [createRecruitmentId, setCreateRecruitmentId] = useState<number>();
 
-  const imageUpload = useImageUpload([]);
+  const draftKey = `admin-recruitment-create:${clubId}`;
+  const imageUpload = useImageUpload([], 20, `${draftKey}:images`);
+
+  const clearDraft = useFormDraft({
+    key: draftKey,
+    value: formData,
+    onRestore: setFormData,
+  });
 
   const handleSubmit = async () => {
     flow.setIsSubmitting(true);
@@ -74,6 +83,8 @@ function CreateFlowContent({ clubId, clubInfo }: CreateFlowContainerProps) {
       return;
     }
 
+    clearDraft();
+    imageUpload.clearImageDraft();
     setCreateRecruitmentId(res.data.data.id);
     flow.setIsSubmitting(false);
     flow.complete();

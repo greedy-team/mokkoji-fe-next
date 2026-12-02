@@ -8,7 +8,7 @@ import type {
   ClubApplication,
   ClubMasterApplication,
   PaginationMeta,
-} from '@/features/admin/model/dashboard-types';
+} from '@/entities/admin/model/types';
 import {
   adminClubs,
   clubApplications,

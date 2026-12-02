@@ -225,11 +225,20 @@ test('선택한 탭에 본문 텍스트가 있어야 광고를 표시하며 제�
 });
 
 test('최근 모집공고 조회는 정상 빈 응답과 실패 응답의 상태를 구분해서 반환한다', async () => {
-  for (const response of [
-    success(undefined),
-    { ok: false, status: 500, data: undefined },
+  // 백엔드 성공 본문은 { data } 뿐이고, 실패는 non-2xx 라 ky 가 json() 에서 예외를 던진다
+  for (const { json, expected } of [
+    {
+      json: async () => ({ data: { id: null, title: null } }),
+      expected: { ok: true, status: 200 },
+    },
+    {
+      json: async () => {
+        throw new Error('HTTP 500');
+      },
+      expected: { ok: false, status: 500 },
+    },
   ]) {
-    const api = { get: () => ({ json: async () => response }) };
+    const api = { get: () => ({ json }) };
     const getRecent = load('src/views/club/api/getRecentRecruitDetail.ts', {
       '@/shared/lib/error-message': () => ({ ok: false, status: 500 }),
       '@/shared/api/auth-api': api,
@@ -237,8 +246,8 @@ test('최근 모집공고 조회는 정상 빈 응답과 실패 응답의 상태
       '@/shared/lib/cookie-session': async () => null,
     });
     const result = await getRecent(1);
-    assert.equal(result.ok, response.ok);
-    assert.equal(result.status, response.status);
+    assert.equal(result.ok, expected.ok);
+    assert.equal(result.status, expected.status);
   }
 });
 

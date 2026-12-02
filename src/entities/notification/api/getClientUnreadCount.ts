@@ -7,7 +7,7 @@ async function getClientUnreadCount(): Promise<number> {
     .get('notifications/unread-count')
     .json<ApiResponse<UnreadCountResponse>>();
 
-  return response.data?.unreadCount ?? 0;
+  return response.data.unreadCount;
 }
 
 export default getClientUnreadCount;

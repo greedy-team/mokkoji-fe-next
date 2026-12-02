@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useDeferredValue, useMemo, useState } from 'react';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import CustomCalendar from '@/features/favorite/ui/custom-calendar';
 import RecruitFavoriteList from '@/entities/favorite/ui/recruit-favorite-list';
 import RecruitDeadlineSoonList from '@/entities/favorite/ui/recruit-dead-line-list';
@@ -17,8 +17,10 @@ function FavoriteDynamicSection() {
     return `${year}-${month}`;
   }, [activeStartDate]);
 
-  const { data: favoriteRecruitments = [] } = useQuery(
-    getFavoriteRecruitOptions(yearMonth),
+  // 달을 넘길 때 새 달 데이터를 받는 동안 로딩 화면 대신 이전 달 표시를 유지한다
+  const deferredYearMonth = useDeferredValue(yearMonth);
+  const { data: favoriteRecruitments } = useSuspenseQuery(
+    getFavoriteRecruitOptions(deferredYearMonth),
   );
 
   return (

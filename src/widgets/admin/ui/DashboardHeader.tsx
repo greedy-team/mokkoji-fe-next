@@ -2,16 +2,11 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import headerMokkojiLogoIcon from '@/shared/assets/images/header/mokkojiLogo.svg';
+import useDashboardLogout from '@/features/admin/model/use-dashboard-logout';
 
 function DashboardHeader() {
-  const router = useRouter();
-
-  const handleLogout = async () => {
-    await fetch('/api/auth/dashboard-logout', { method: 'POST' });
-    router.push('/dashboard/login');
-  };
+  const handleLogout = useDashboardLogout();
 
   return (
     <header className="fixed top-0 right-0 left-0 z-50 flex h-[85px] items-center gap-4 bg-white px-[139px]">
@@ -34,7 +29,7 @@ function DashboardHeader() {
       <div className="ml-auto">
         <button
           type="button"
-          onClick={handleLogout}
+          onClick={() => handleLogout()}
           className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50"
         >
           로그아웃

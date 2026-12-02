@@ -12,10 +12,7 @@ async function getUniversities() {
       })
       .json<ApiResponse<UniversitiesResponse>>();
 
-    const responseData = response.data;
-    if (!responseData) return { ok: false, message: '데이터 없음' };
-
-    return { ok: true, message: '성공', data: responseData };
+    return { ok: true, message: '성공', data: response.data };
   } catch (e) {
     return createErrorResponse(e as Error);
   }

@@ -12,7 +12,7 @@ export default async function middleware(req: NextRequest) {
 
   // ── 앱 라우팅·인증 ─────────────────────────────────────────
   // 대시보드는 학교 코드 체계도 세션도 별개라 가장 먼저 분리한다
-  const dashboardResponse = handleDashboardAuth(req);
+  const dashboardResponse = await handleDashboardAuth(req);
   if (dashboardResponse) return dashboardResponse;
 
   // 이후 경로 판별이 소문자 코드를 전제하므로 세션 처리 전에 정규화한다

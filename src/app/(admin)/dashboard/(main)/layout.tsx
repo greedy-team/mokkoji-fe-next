@@ -1,4 +1,4 @@
-import DashboardHeader from '@/shared/ui/DashboardHeader';
+import DashboardHeader from '@/widgets/admin/ui/DashboardHeader';
 
 export default function DashboardMainLayout({
   children,

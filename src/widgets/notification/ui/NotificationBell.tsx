@@ -1,79 +1,30 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import useUniversityCode from '@/shared/hooks/use-university-code';
-import useClickOutside from '@/shared/hooks/use-click-outside';
+import dynamic from 'next/dynamic';
 import { useSession } from '@/shared/lib/session-context';
-import {
-  NOTIFICATION_PAGE_SIZE,
-  getNotificationListOptions,
-  getUnreadCountOptions,
-  notificationBaseKey,
-} from '@/entities/notification/api/queries';
-import patchAllNotificationsRead from '@/entities/notification/api/patchAllNotificationsRead';
-import patchNotificationRead from '@/entities/notification/api/patchNotificationRead';
-import NotificationBellButton from '@/features/notification/ui/NotificationBellButton';
-import NotificationPanel from '@/features/notification/ui/NotificationPanel';
+import { AsyncBoundaryWithQuery } from '@/shared/ui/AsyncBoundary';
+
+// 알림은 브라우저가 쿠키로 백엔드를 직접 부르므로 서버 렌더링에서는 그리지 않는다.
+// 서버에서 그리면 useSuspenseQuery 가 서버에서 client-api 를 불러 실패한다
+const NotificationBellContent = dynamic(
+  () => import('./NotificationBellContent'),
+  { ssr: false },
+);
 
 /**
- * 헤더의 알림 종. 전역 헤더에 있어 특정 페이지의 view가 prefetch할 수 없으므로
+ * 헤더의 알림 종. 전역 헤더에 있어 특정 페이지의 view가 데이터를 맡을 수 없으므로
  * 이 컨테이너가 직접 조회한다. 패널을 열 때만 목록을 가져온다.
+ * 안 읽은 개수를 못 가져오면 헤더 전체를 깨뜨리지 않고 종만 숨긴다.
  */
 function NotificationBell() {
-  const [isOpen, setIsOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const universityCode = useUniversityCode();
-  const queryClient = useQueryClient();
   const { status } = useSession();
 
-  useClickOutside(containerRef, () => setIsOpen(false));
-
-  const isAuthenticated = status === 'authenticated';
-
-  const { data: unreadCount = 0 } = useQuery(
-    getUnreadCountOptions(isAuthenticated),
-  );
-
-  const { data, isPending } = useQuery({
-    ...getNotificationListOptions({ page: 1, size: NOTIFICATION_PAGE_SIZE }),
-    enabled: isAuthenticated && isOpen,
-  });
-
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: notificationBaseKey });
-
-  const handleRead = async (notificationId: number) => {
-    await patchNotificationRead(notificationId);
-    invalidate();
-  };
-
-  const handleReadAll = async () => {
-    await patchAllNotificationsRead();
-    invalidate();
-  };
-
-  if (!isAuthenticated) return null;
+  if (status !== 'authenticated') return null;
 
   return (
-    <div className="relative" ref={containerRef}>
-      <NotificationBellButton
-        unreadCount={unreadCount}
-        isOpen={isOpen}
-        onToggle={() => setIsOpen((previous) => !previous)}
-      />
-      {isOpen && (
-        <NotificationPanel
-          notifications={data?.notifications ?? []}
-          unreadCount={unreadCount}
-          universityCode={universityCode}
-          isPending={isPending}
-          onRead={handleRead}
-          onReadAll={handleReadAll}
-          className="absolute top-11 right-0 z-50 w-[22.75rem] max-sm:fixed max-sm:top-[3.75rem] max-sm:right-0 max-sm:left-0 max-sm:w-auto max-sm:rounded-none max-sm:border-x-0"
-        />
-      )}
-    </div>
+    <AsyncBoundaryWithQuery pendingFallback={null} rejectedFallback={null}>
+      <NotificationBellContent />
+    </AsyncBoundaryWithQuery>
   );
 }
 

@@ -1,4 +1,5 @@
 import {
+  ApiResponse,
   ClubCategory,
   ClubAffiliation,
   ClubSearchResponse,
@@ -35,7 +36,7 @@ async function searchClubs(params: SearchClubsParams) {
         searchParams,
         cache: 'no-store',
       })
-      .json<{ data: ClubSearchResponse }>();
+      .json<ApiResponse<ClubSearchResponse>>();
 
     return {
       ok: true,

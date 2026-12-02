@@ -56,4 +56,14 @@ export const authHandlers = [
         },
       }),
   ),
+
+  http.post<never, never, MockResponse<null>>(
+    apiUrl('/admin/auth/refresh'),
+    () => HttpResponse.json({ data: null }),
+  ),
+
+  http.post<never, never, MockResponse<null>>(
+    apiUrl('/admin/auth/logout'),
+    () => HttpResponse.json({ data: null }),
+  ),
 ];

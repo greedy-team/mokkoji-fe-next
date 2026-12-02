@@ -44,8 +44,6 @@ function hasContent(club: Club): boolean {
 async function getClubIds(universityCode: string): Promise<number[]> {
   try {
     const firstPageResponse = await fetchClubPage(universityCode, 1);
-    if (!firstPageResponse.data) return [];
-
     const { clubs, page } = firstPageResponse.data;
     const allIds = clubs.filter(hasContent).map((club) => club.id);
 
@@ -61,7 +59,7 @@ async function getClubIds(universityCode: string): Promise<number[]> {
     );
 
     remainingPageResponses.forEach((pageResponse) => {
-      pageResponse.data?.clubs
+      pageResponse.data.clubs
         .filter(hasContent)
         .forEach((club) => allIds.push(club.id));
     });

@@ -1,7 +1,7 @@
-import ky from 'ky';
+import dashboardClientApi from '@/shared/api/dashboard-client-api';
 
 async function deleteClub(clubId: number): Promise<void> {
-  await ky.delete(`/api/admin/clubs/${clubId}`);
+  await dashboardClientApi.delete(`admin/clubs/${clubId}`);
 }
 
 export default deleteClub;

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'react-toastify';
+import { getErrorMessage } from '@/shared/lib/error-message';
 import useInfiniteScroll from '@/shared/hooks/use-infinite-scroll';
 import { AsyncBoundaryWithQuery } from '@/shared/ui/AsyncBoundary';
 import filterClubsByName from '@/features/admin/model/filter-clubs';
@@ -9,12 +11,12 @@ import useAdminClubs from '@/widgets/admin/ui/use-admin-clubs';
 import { ClubCategoryLabel } from '@/shared/model/type';
 import ClubManagementRow from '@/features/admin/ui/ClubManagementRow';
 import DeleteDialog from '@/features/admin/ui/DeleteDialog';
-import deleteClubMutationOptions from '@/features/admin/api/mutations';
+import { deleteClubMutationOptions } from '@/features/admin/api/mutations';
 import { adminClubBaseKey } from '@/entities/admin/api/queries';
 
 interface ClubListProps {
   searchClubQuery: string;
-  universityCode?: string;
+  universityCode: string;
 }
 
 function ClubList({ searchClubQuery, universityCode }: ClubListProps) {
@@ -31,6 +33,9 @@ function ClubList({ searchClubQuery, universityCode }: ClubListProps) {
     ...deleteClubMutationOptions(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: adminClubBaseKey });
+    },
+    onError: async (error) => {
+      toast.error(await getErrorMessage(error));
     },
   });
 
@@ -151,10 +156,16 @@ function ClubManagementWidget({ universityCode }: ClubManagementWidgetProps) {
             </div>
           }
         >
-          <ClubList
-            searchClubQuery={searchClubQuery}
-            universityCode={universityCode}
-          />
+          {universityCode ? (
+            <ClubList
+              searchClubQuery={searchClubQuery}
+              universityCode={universityCode}
+            />
+          ) : (
+            <div className="py-10 text-center text-[14px] leading-[140%] font-medium text-[#8B95A1]">
+              등록된 동아리가 없습니다.
+            </div>
+          )}
         </AsyncBoundaryWithQuery>
       </div>
     </div>

@@ -1,20 +1,17 @@
 'use client';
 
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { getAdminClubListOptions } from '@/entities/admin/api/queries';
 import { toUrlCode } from '@/shared/lib/urlCodeConverter';
 
-function useAdminClubs(universityCode?: string) {
-  const infiniteQuery = useInfiniteQuery(
+function useAdminClubs(universityCode: string) {
+  const infiniteQuery = useSuspenseInfiniteQuery(
     getAdminClubListOptions(universityCode),
   );
 
-  const clubs = infiniteQuery.data?.pages.flatMap((page) => page.clubs) ?? [];
-
   return {
-    clubs,
-    universityCode: universityCode ? toUrlCode(universityCode) : '',
-    isLoading: infiniteQuery.isLoading,
+    clubs: infiniteQuery.data.pages.flatMap((page) => page.clubs),
+    universityCode: toUrlCode(universityCode),
     fetchNextPage: infiniteQuery.fetchNextPage,
     hasNextPage: infiniteQuery.hasNextPage,
     isFetchingNextPage: infiniteQuery.isFetchingNextPage,

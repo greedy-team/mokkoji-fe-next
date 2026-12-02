@@ -62,30 +62,38 @@ The shims are what a well-meant cleanup produces when the implementation is lift
 
 ### Fetching inside `widgets` and `features/ui`
 
-Presentational components do not fetch. Data is resolved in `views/` or `app/**/page.tsx` and passed down as props, primed via react-query prefetch + `HydrationBoundary`, or read through the domain's `get{Name}Options` with `useSuspenseQuery` (see [`api-conventions.md`](./api-conventions.md) §4).
+Presentational components do not fetch. Data is resolved in `views/` or `app/**/page.tsx` and passed down as props, or read through the domain's `get{Name}Options` with `useSuspenseQuery` (see [`api-conventions.md`](./api-conventions.md) §4).
 
 **Why:** fetching inside the composition layers makes those components untestable in isolation, unusable in Storybook, and impossible to reuse under a different data source.
 
 The accepted client-side pattern is a component reading an already-hydrated cache with `useSuspenseQuery(getDomainOptions())` — the fetch was scheduled by the view, not by the widget.
 
-> Known violations: [ClubManagementWidget.tsx](../src/widgets/admin/ui/ClubManagementWidget.tsx), [favorite-dynamic-section.tsx](../src/widgets/favorite/ui/favorite-dynamic-section.tsx), [ClientFavoriteButton.tsx](../src/widgets/favorite/ui/ClientFavoriteButton.tsx) still hold their own `useQuery`/`useMutation`. Do not copy them into new code.
+> Known violations: [ClubManagementWidget.tsx](../src/widgets/admin/ui/ClubManagementWidget.tsx), [favorite-dynamic-section.tsx](../src/widgets/favorite/ui/favorite-dynamic-section.tsx), [ClientFavoriteButton.tsx](../src/widgets/favorite/ui/ClientFavoriteButton.tsx) still hold their own query/mutation hooks. Do not copy them into new code. The header's notification bell ([NotificationBellContent.tsx](../src/widgets/notification/ui/NotificationBellContent.tsx)) is an accepted container: it sits in the global header, so no view can own its data.
 
 ## Data fetching
 
 ### Raw `fetch` and ad-hoc ky instances
 
-Never call `fetch` directly, and never call `ky.create` outside `shared/api/`. Pick one of the five preconfigured instances.
+Never call `fetch` directly, and never call `ky.create` outside `shared/api/`. Pick one of the preconfigured instances.
 
 **Why:** the instances carry auth injection, the `server-only` / browser guards, and the base URL. A hand-rolled call quietly ships without any of them.
 
-Exceptions: `shared/lib/admin-request.ts` calls bare `ky` on purpose — it *is* the dashboard proxy layer and must control `throwHttpErrors` and headers itself. The middleware (Edge Runtime) uses native `fetch` for token refresh. `client-api` retries a request with bare `ky` after refreshing, so the retry does not loop through its own hooks.
+Exceptions: the middleware (Edge Runtime) uses native `fetch` for token refresh. `client-api` and `dashboard-client-api` retry a request with bare `ky` after refreshing, so the retry does not loop through their own hooks.
 
 ### Crossing the server/client boundary with the wrong client
 
 - `client-api` on the server — throws at runtime by design.
-- `auth-api` / `dashboard-api` / any `getServer*` imported into a client component — `server-only` breaks the build.
+- `auth-api` / any `getServer*` imported into a client component — `server-only` breaks the build.
 
 Do not delete a `'server-only'` import to make an error go away. It means the call belongs on the other side — a client component uses its `getClient*` fetcher through `client-api` instead.
+
+### Server-side requests in the dashboard
+
+The admin dashboard (`app/(admin)/dashboard`, and the `admin` slices it renders) calls the backend from the browser only, through `dashboard-client-api`. **Before adding any server-side request to it — an RSC fetch, a `getServer*` read, a Server Action, a Route Handler, or a new server ky instance — stop and get the developer's explicit approval.** Explain why the browser cannot make the call, then wait. Do not add it first and mention it afterwards.
+
+The only exception already approved is the middleware's admin token refresh (`middleware/dashboard-auth.ts`), which decides whether the page may open at all.
+
+**Why:** the dashboard is admin-only, needs no SEO, and its data is per-admin. Every server hop added `browser → Next → backend` latency, serialized Server Actions, and a second copy of the auth plumbing (`dashboard-api`, `requestByAdmin`, relay Route Handlers) that drifted from the browser one. The browser already holds the admin cookies, so a server request is extra machinery with no benefit unless the developer decides otherwise.
 
 ### Inline `queryKey` — reads and invalidation alike
 
@@ -100,7 +108,7 @@ queryClient.invalidateQueries({ queryKey: ['favorites'] });
 queryClient.invalidateQueries({ queryKey: favoriteBaseKey });
 ```
 
-If a domain grows past one invalidation target, export the intermediate prefix from the same `queries.ts` — do not hand-write it at the call site. Reach for `.queryKey` alone only when prefetching with a different `queryFn` ([`api-conventions.md`](./api-conventions.md) §4).
+If a domain grows past one invalidation target, export the intermediate prefix from the same `queries.ts` — do not hand-write it at the call site.
 
 ### `queries.ts` outside `entities`
 
@@ -113,7 +121,7 @@ A domain's `queries.ts` lives in `entities/{domain}/api/`, never in `widgets`, `
 Mutations do not move. `mutations.ts` and its `postClient*` / `deleteClient*` fetchers stay in `features/{domain}/api/` — a mutation is a user action, and every consumer of one sits above `features`.
 
 ```
-entities/{domain}/api/     queries.ts, getClient*.ts, getServer*.ts, prefetch*.ts
+entities/{domain}/api/     queries.ts, getClient*.ts, getServer*.ts
 features/{domain}/api/     mutations.ts, postClient*.ts, Server Actions
 ```
 
@@ -150,6 +158,14 @@ http.get<never, never, MockResponse<UniversitiesResponse>>(apiUrl('/universities
 **Why:** an untyped or copied shape keeps compiling after the real type changes, so mock mode drifts silently — the old `University` mock still returned `universityCode` long after the type moved to `code`. With the generic, `pnpm typecheck` fails the moment the two diverge.
 
 Mock code imports enums as types only (`` `${ClubCategory}` ``). A runtime enum import pulls the SVG assets of `shared/model/type` into the Node unit tests.
+
+### `{ ok, message }` from a react-query fetcher, and `useQuery` with a swallowing default
+
+- A `queryFn` / `mutationFn` fetcher must not `try/catch` and return `{ ok, message }` or call `createErrorResponse`. It throws.
+- A component must not read with `useQuery` and paper over failure with a default (`const { data = [] } = useQuery(...)`). Read with `useSuspenseQuery` inside `AsyncBoundaryWithQuery`.
+- A `useMutation` must not omit `onError`. Show `toast.error(await getErrorMessage(error))`.
+
+**Why:** the envelope turns a failure into a value nobody checks, and a defaulted `useQuery` turns it into an empty screen. Both hide the failure from the user and from Sentry. See [`api-conventions.md`](./api-conventions.md) §6 Error handling for the one approved `useQuery` exception.
 
 ### Swallowing errors in Server Actions
 

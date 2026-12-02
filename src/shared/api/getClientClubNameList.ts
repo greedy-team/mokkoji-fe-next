@@ -21,7 +21,7 @@ async function getClientClubNameList(
     })
     .json<ApiResponse<{ clubs: ClubType[] }>>();
 
-  return (response.data?.clubs ?? []).map(({ id, name }) => ({ id, name }));
+  return response.data.clubs.map(({ id, name }) => ({ id, name }));
 }
 
 export default getClientClubNameList;

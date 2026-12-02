@@ -1,26 +1,19 @@
-import type {
-  ClubMasterApplication,
-  ClubApplication,
-  AdminRole,
-} from '@/features/admin/model/dashboard-types';
-import ClubMasterApplicationWidget from '@/widgets/admin/ui/ClubMasterApplicationWidget';
+import type { AdminRole } from '@/entities/admin/model/types';
 import AdminUniversitySelectWidget from '@/widgets/admin/ui/AdminUniversitySelectWidget';
 import type { UniversityOption } from '@/entities/university/model/type';
 
 interface AdminDashboardViewProps {
-  clubMasterApplications: ClubMasterApplication[];
-  clubApplications: ClubApplication[];
   role: AdminRole;
   universities: UniversityOption[];
   selectedCode: string;
+  applicationContent: React.ReactNode;
 }
 
 function AdminDashboardView({
-  clubMasterApplications,
-  clubApplications,
   role,
   universities,
   selectedCode,
+  applicationContent,
 }: AdminDashboardViewProps) {
   const isMokkojiAdmin = role === 'MOKKOJI_ADMIN';
   const selectedUniversityName =
@@ -50,11 +43,7 @@ function AdminDashboardView({
         )}
       </div>
 
-      <ClubMasterApplicationWidget
-        key={selectedCode}
-        initialClubApplications={clubApplications}
-        initialClubMasterApplications={clubMasterApplications}
-      />
+      {applicationContent}
     </div>
   );
 }

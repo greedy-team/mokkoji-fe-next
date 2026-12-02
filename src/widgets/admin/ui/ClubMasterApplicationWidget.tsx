@@ -1,20 +1,19 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
-import { toast } from 'react-toastify';
+import { useMemo, useState } from 'react';
+import type { ApplicationCardItem } from '@/features/admin/model/dashboard-types';
 import type {
   ClubMasterApplication,
   ClubApplication,
   ApplicationStatus,
-  ApplicationCardItem,
-} from '@/features/admin/model/dashboard-types';
+} from '@/entities/admin/model/types';
 import ApplicationCard from '@/features/admin/ui/ApplicationCard';
 import ApproveCompleteDialog from '@/features/admin/ui/ApproveCompleteDialog';
 import SubTabButton from '@/features/admin/ui/SubTabButton';
-import approveClubMasterApplication from '@/features/admin/api/approveClubMasterApplication';
-import rejectClubMasterApplication from '@/features/admin/api/rejectClubMasterApplication';
-import approveClubApplication from '@/features/admin/api/approveClubApplication';
-import rejectClubApplication from '@/features/admin/api/rejectClubApplication';
+import type {
+  ApplicationTarget,
+  RejectApplicationVariables,
+} from '@/features/admin/api/mutations';
 
 type KindFilter = 'clubApplication' | 'clubMaster';
 
@@ -25,25 +24,24 @@ const STATUS_TABS: { label: string; value: ApplicationStatus }[] = [
 ];
 
 interface ClubMasterApplicationWidgetProps {
-  initialClubApplications: ClubApplication[];
-  initialClubMasterApplications: ClubMasterApplication[];
+  clubApplications: ClubApplication[];
+  clubMasterApplications: ClubMasterApplication[];
+  isMutating: boolean;
+  onApprove: (target: ApplicationTarget, onSuccess: () => void) => void;
+  onReject: (variables: RejectApplicationVariables) => void;
 }
 
 function ClubMasterApplicationWidget({
-  initialClubApplications,
-  initialClubMasterApplications,
+  clubApplications,
+  clubMasterApplications,
+  isMutating,
+  onApprove,
+  onReject,
 }: ClubMasterApplicationWidgetProps) {
   const [kindFilter, setKindFilter] = useState<KindFilter>('clubApplication');
   const [statusTab, setStatusTab] = useState<ApplicationStatus>('PENDING');
-  const [clubApplications, setClubApplications] = useState(
-    initialClubApplications,
-  );
-  const [clubMasterApplications, setClubMasterApplications] = useState(
-    initialClubMasterApplications,
-  );
   const [approveCompleteDialogOpen, setApproveCompleteDialogOpen] =
     useState(false);
-  const [, startTransition] = useTransition();
 
   const items = useMemo<ApplicationCardItem[]>(() => {
     if (kindFilter === 'clubMaster') {
@@ -80,61 +78,19 @@ function ClubMasterApplicationWidget({
 
   const visibleItems = items.filter((item) => item.status === statusTab);
 
-  const updateStatus = (
-    item: ApplicationCardItem,
-    status: ApplicationStatus,
-    rejectReason: string | null = null,
-  ) => {
-    if (item.kind === 'club') {
-      setClubApplications((previous) =>
-        previous.map((application) =>
-          application.applicationId === item.applicationId
-            ? { ...application, status, rejectReason }
-            : application,
-        ),
-      );
-    } else {
-      setClubMasterApplications((previous) =>
-        previous.map((application) =>
-          application.id === item.applicationId
-            ? { ...application, status, rejectReason }
-            : application,
-        ),
-      );
-    }
-  };
-
   const handleApprove = (item: ApplicationCardItem) => {
-    startTransition(async () => {
-      const result =
-        item.kind === 'club'
-          ? await approveClubApplication(item.applicationId)
-          : await approveClubMasterApplication(item.applicationId);
-
-      if (!result.ok) {
-        toast.error(result.message);
-        return;
-      }
-
-      updateStatus(item, 'APPROVED');
-      setApproveCompleteDialogOpen(true);
-    });
+    if (isMutating) return;
+    onApprove({ kind: item.kind, applicationId: item.applicationId }, () =>
+      setApproveCompleteDialogOpen(true),
+    );
   };
 
   const handleReject = (item: ApplicationCardItem, rejectReason?: string) => {
-    startTransition(async () => {
-      const result =
-        item.kind === 'club'
-          ? await rejectClubApplication(item.applicationId, rejectReason)
-          : await rejectClubMasterApplication(item.applicationId, rejectReason);
-
-      if (!result.ok) {
-        toast.error(result.message);
-        return;
-      }
-
-      updateStatus(item, 'REJECTED', rejectReason ?? null);
-      toast.success(result.message);
+    if (isMutating) return;
+    onReject({
+      kind: item.kind,
+      applicationId: item.applicationId,
+      rejectReason,
     });
   };
 

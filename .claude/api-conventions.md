@@ -96,11 +96,11 @@ server  : RSC / Server Action → auth-api ──(forwards the two auth cookies 
 
 ### Client-side reads
 
-A client component reads with `useSuspenseQuery(get{Name}Options())`; the `queryFn` is the `getClient*` fetcher calling the backend directly. No server twin and no `HydrationBoundary` are needed for per-user data.
+A client component reads with `useSuspenseQuery(get{Name}Options())`; the `queryFn` is the `getClient*` fetcher calling the backend directly.
 
 `useSuspenseQuery` also runs during server rendering, where `client-api` throws. Render such a subtree on the client only — `next/dynamic` with `ssr: false` — inside `AsyncBoundaryWithQuery`. Reference: [favorite-list-section.tsx](../src/widgets/favorite/ui/favorite-list-section.tsx).
 
-Server prefetch (`getServer*` + `prefetchQuery` + `HydrationBoundary`) is still the pattern for data that must be in the first HTML, such as SEO content. `getServerQueryClient` is `cache`-wrapped, so one client is shared per request. Wrap suspending subtrees in `AsyncBoundaryWithQuery` (not bare `Suspense`) so an error reset also resets the query cache.
+Wrap suspending subtrees in `AsyncBoundaryWithQuery` (not bare `Suspense`) so an error reset also resets the query cache.
 
 Reference: [favorite-page.tsx](../src/views/favorite/ui/favorite-page.tsx) + [favorite-item-section.tsx](../src/widgets/favorite/ui/favorite-item-section.tsx).
 
@@ -165,10 +165,9 @@ export function getFavoriteListOptions(params: { page: number; size: number }) {
 - **Exports**: named exports. A file that exports a single function uses `export default` instead, as `import/prefer-default-export` requires.
 - **Keys** are hierarchical — base key first, then qualifier, then params — and every key is built from the base key.
 - **Invalidation** uses the base key too: `invalidateQueries({ queryKey: favoriteBaseKey })`. Never write the key array again at the call site. A component that cannot import its domain's `queries.ts` (anything in `shared/`) does not invalidate that domain's cache — see [`forbidden.md`](./forbidden.md) § Cache knowledge below the domain layer.
-- **Consumers** spread the options: `useSuspenseQuery(getFavoriteListOptions(params))`. Reach for `.queryKey` alone only when prefetching with a different `queryFn`.
+- **Consumers** spread the options: `useSuspenseQuery(getFavoriteListOptions(params))`.
 - **staleTime** comes from the layout's `QueryProvider` default: 10 minutes under `[universityCode]` and the root `(home)`, 0 under `(admin)/dashboard`. Override it in an options function only with a written reason. The favorites list sets `staleTime: 0` so it is always refetched when the page is opened.
 - Other per-query options (`enabled`, `getNextPageParam`) belong in the options function, not in the component.
-- To prefetch an infinite query, override `queryFn` with the server fetcher while spreading the options into `prefetchInfiniteQuery`.
 
 ### Error handling: throw, then let react-query route it
 
@@ -190,7 +189,7 @@ Code that react-query runs in the browser — every `queryFn` and `mutationFn` �
 
 | Kind                                                   | Location                     |
 | ------------------------------------------------------ | ---------------------------- |
-| `queries.ts`, read fetchers (`getClient*` / `getServer*`), `prefetch*` | `entities/{domain}/api/`     |
+| `queries.ts`, read fetchers (`getClient*` / `getServer*`) | `entities/{domain}/api/`     |
 | Server Actions, `mutations.ts`, mutation fetchers       | `features/{domain}/api/`     |
 | Cross-domain client/helper                              | `shared/api/`, `shared/lib/` |
 

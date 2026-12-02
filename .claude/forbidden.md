@@ -62,7 +62,7 @@ The shims are what a well-meant cleanup produces when the implementation is lift
 
 ### Fetching inside `widgets` and `features/ui`
 
-Presentational components do not fetch. Data is resolved in `views/` or `app/**/page.tsx` and passed down as props, primed via react-query prefetch + `HydrationBoundary`, or read through the domain's `get{Name}Options` with `useSuspenseQuery` (see [`api-conventions.md`](./api-conventions.md) §4).
+Presentational components do not fetch. Data is resolved in `views/` or `app/**/page.tsx` and passed down as props, or read through the domain's `get{Name}Options` with `useSuspenseQuery` (see [`api-conventions.md`](./api-conventions.md) §4).
 
 **Why:** fetching inside the composition layers makes those components untestable in isolation, unusable in Storybook, and impossible to reuse under a different data source.
 
@@ -89,7 +89,7 @@ Do not delete a `'server-only'` import to make an error go away. It means the ca
 
 ### Server-side requests in the dashboard
 
-The admin dashboard (`app/(admin)/dashboard`, and the `admin` slices it renders) calls the backend from the browser only, through `dashboard-client-api`. **Before adding any server-side request to it — an RSC fetch, a `getServer*` prefetch, a Server Action, a Route Handler, or a new server ky instance — stop and get the developer's explicit approval.** Explain why the browser cannot make the call, then wait. Do not add it first and mention it afterwards.
+The admin dashboard (`app/(admin)/dashboard`, and the `admin` slices it renders) calls the backend from the browser only, through `dashboard-client-api`. **Before adding any server-side request to it — an RSC fetch, a `getServer*` read, a Server Action, a Route Handler, or a new server ky instance — stop and get the developer's explicit approval.** Explain why the browser cannot make the call, then wait. Do not add it first and mention it afterwards.
 
 The only exception already approved is the middleware's admin token refresh (`middleware/dashboard-auth.ts`), which decides whether the page may open at all.
 
@@ -108,7 +108,7 @@ queryClient.invalidateQueries({ queryKey: ['favorites'] });
 queryClient.invalidateQueries({ queryKey: favoriteBaseKey });
 ```
 
-If a domain grows past one invalidation target, export the intermediate prefix from the same `queries.ts` — do not hand-write it at the call site. Reach for `.queryKey` alone only when prefetching with a different `queryFn` ([`api-conventions.md`](./api-conventions.md) §4).
+If a domain grows past one invalidation target, export the intermediate prefix from the same `queries.ts` — do not hand-write it at the call site.
 
 ### `queries.ts` outside `entities`
 
@@ -121,7 +121,7 @@ A domain's `queries.ts` lives in `entities/{domain}/api/`, never in `widgets`, `
 Mutations do not move. `mutations.ts` and its `postClient*` / `deleteClient*` fetchers stay in `features/{domain}/api/` — a mutation is a user action, and every consumer of one sits above `features`.
 
 ```
-entities/{domain}/api/     queries.ts, getClient*.ts, getServer*.ts, prefetch*.ts
+entities/{domain}/api/     queries.ts, getClient*.ts, getServer*.ts
 features/{domain}/api/     mutations.ts, postClient*.ts, Server Actions
 ```
 

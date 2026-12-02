@@ -54,7 +54,7 @@ export function getClubMasterApplicationListOptions(universityCode?: string) {
   });
 }
 
-export function getAdminClubListOptions(universityCode?: string) {
+export function getAdminClubListOptions(universityCode: string) {
   return infiniteQueryOptions({
     queryKey: [...adminClubBaseKey, universityCode],
     queryFn: ({ pageParam }) =>
@@ -68,6 +68,5 @@ export function getAdminClubListOptions(universityCode?: string) {
       lastPage?.page && allPages.length < lastPage.page.totalPages
         ? allPages.length + 1
         : undefined,
-    enabled: !!universityCode,
   });
 }

@@ -2,38 +2,42 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useMutation } from '@tanstack/react-query';
 import Image from 'next/image';
 import Input from '@/shared/ui/input';
 import { Button } from '@/shared/ui/button';
 import { Eye, EyeOff } from 'lucide-react';
 import DotsPulseLoader from '@/shared/ui/DotsPulseLoader';
 import headerMokkojiLogoIcon from '@/shared/assets/images/header/mokkojiLogo.svg';
-import postDashboardLogin from '@/features/admin/api/postDashboardLogin';
+import { loginDashboardMutationOptions } from '@/features/admin/api/mutations';
+import { getErrorMessage } from '@/shared/lib/error-message';
 
 export default function DashboardLoginPage() {
   const router = useRouter();
   const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const { mutate: login, isPending: isSubmitting } = useMutation({
+    ...loginDashboardMutationOptions(),
+    onSuccess: () => router.push('/dashboard'),
+    onError: async (error) => {
+      setErrorMessage(
+        await getErrorMessage(error, [
+          { status: 401, message: '아이디 또는 비밀번호를 확인해주세요.' },
+          { status: 404, message: '등록되지 않은 계정입니다.' },
+        ]),
+      );
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!loginId || !password) return;
+    if (!loginId || !password || isSubmitting) return;
 
-    setIsSubmitting(true);
     setErrorMessage('');
-
-    const result = await postDashboardLogin({ loginId, password });
-    setIsSubmitting(false);
-
-    if (!result.ok) {
-      setErrorMessage(result.message ?? '아이디 또는 비밀번호를 확인해주세요.');
-      return;
-    }
-
-    router.push('/dashboard');
+    login({ loginId, password });
   };
 
   return (

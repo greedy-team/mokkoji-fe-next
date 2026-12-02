@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import useDashboardLogout from '@/shared/hooks/use-dashboard-logout';
+import useDashboardLogout from '@/features/admin/model/use-dashboard-logout';
 
 /**
  * 관리자 쿠키는 있지만 관리자 정보를 못 받았을 때 렌더한다.

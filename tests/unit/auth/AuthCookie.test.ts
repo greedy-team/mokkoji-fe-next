@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  ADMIN_AUTH_COOKIE_NAMES,
   buildForwardedCookieHeader,
   needsTokenRefresh,
   relaySetCookies,
@@ -99,4 +100,20 @@ test('백엔드 응답의 Set-Cookie 를 빠짐없이 브라우저 응답으로 
     'access_token=new; Path=/; Domain=.mokkoji.site; HttpOnly',
     'refresh_token=next; Path=/; Domain=.mokkoji.site; HttpOnly',
   ]);
+});
+
+test('관리자 쿠키 이름을 넘기면 관리자 인증 쿠키만 골라 넘긴다', () => {
+  const cookies: Record<string, string> = {
+    access_token: 'user-access',
+    admin_access_token: 'admin-access',
+    admin_refresh_token: 'admin-refresh',
+  };
+
+  assert.equal(
+    buildForwardedCookieHeader(
+      (name) => cookies[name],
+      ADMIN_AUTH_COOKIE_NAMES,
+    ),
+    'admin_access_token=admin-access; admin_refresh_token=admin-refresh',
+  );
 });

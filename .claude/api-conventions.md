@@ -64,7 +64,7 @@ Reference: [postClubRegister.ts](../src/features/club-register/api/postClubRegis
 
 ## 3. Form submission: Server Action + `useServerAction`
 
-Mutations triggered by a form go through a Server Action, driven from the client by [`useServerAction`](../src/shared/hooks/useServerAction.ts).
+Mutations triggered by a form go through a Server Action, driven from the client by [`useServerAction`](../src/shared/hooks/useServerAction.ts). The `{ ok, message }` result below is for Server Actions only — browser mutations run through react-query and throw (§6 Error handling).
 
 ```ts
 const { mutate, isPending } = useServerAction(postClubRegister, {
@@ -169,6 +169,20 @@ export function getFavoriteListOptions(params: { page: number; size: number }) {
 - **staleTime** comes from the layout's `QueryProvider` default: 10 minutes under `[universityCode]` and the root `(home)`, 0 under `(admin)/dashboard`. Override it in an options function only with a written reason. The favorites list sets `staleTime: 0` so it is always refetched when the page is opened.
 - Other per-query options (`enabled`, `getNextPageParam`) belong in the options function, not in the component.
 - To prefetch an infinite query, override `queryFn` with the server fetcher while spreading the options into `prefetchInfiniteQuery`.
+
+### Error handling: throw, then let react-query route it
+
+Code that react-query runs in the browser — every `queryFn` and `mutationFn` — **throws** on failure. ky already throws `HTTPError` for a non-2xx response; let it propagate. Do not wrap the call in `try/catch` and return `{ ok, message }`, and do not call `createErrorResponse` there. That envelope exists only because a Server Action cannot hand an exception to the client (§3); react-query can.
+
+| Where the failure lands | How it is handled |
+| --- | --- |
+| **Reads** (`get{Name}Options`) | `useSuspenseQuery` / `useSuspenseQueries` / `useSuspenseInfiniteQuery` inside `AsyncBoundaryWithQuery`. The boundary's `rejectedFallback` is the error UI and its reset also resets the query. Pick the boundary's size so one failed read breaks only its own region — the notification bell hides itself, the dashboard application list shows an error card. |
+| **Mutations** (`{verb}{Name}MutationOptions`) | `useMutation` with `onError` showing `toast.error(await getErrorMessage(error))`. `getErrorMessage` (`shared/lib/error-message.ts`) prefers the backend's message, then the custom mapping you pass, then the status default. Block repeat clicks with `isPending`. After success, invalidate the base key (above). |
+
+- A read whose failure is handled by an expected-status branch (e.g. 4xx means "log out") may catch that status inside the fetcher and return a value — see [getClientAdminInfo.ts](../src/entities/admin/api/getClientAdminInfo.ts). Anything else still throws to the boundary.
+- A conditional read (`enabled`) becomes a component that renders only when the condition holds, then reads with `useSuspenseQuery`. Example: the notification list mounts only while the panel is open ([NotificationBellContent.tsx](../src/widgets/notification/ui/NotificationBellContent.tsx)).
+- Render a suspending subtree on the client only (`next/dynamic` with `ssr: false`) when its fetcher uses `client-api` / `dashboard-client-api` (§4).
+- Exception: [ClubNameAutocompleteInput.tsx](../src/shared/ui/ClubNameAutocompleteInput.tsx) keeps `useQuery`. Its suggestions are read inside the focused input's keyboard handler, so suspending would unmount the input mid-typing, and a failed read must leave a plain search box rather than an error UI.
 
 ## 7. API function file conventions
 

@@ -68,7 +68,7 @@ Presentational components do not fetch. Data is resolved in `views/` or `app/**/
 
 The accepted client-side pattern is a component reading an already-hydrated cache with `useSuspenseQuery(getDomainOptions())` — the fetch was scheduled by the view, not by the widget.
 
-> Known violations: [ClubManagementWidget.tsx](../src/widgets/admin/ui/ClubManagementWidget.tsx), [favorite-dynamic-section.tsx](../src/widgets/favorite/ui/favorite-dynamic-section.tsx), [ClientFavoriteButton.tsx](../src/widgets/favorite/ui/ClientFavoriteButton.tsx) still hold their own `useQuery`/`useMutation`. Do not copy them into new code.
+> Known violations: [ClubManagementWidget.tsx](../src/widgets/admin/ui/ClubManagementWidget.tsx), [favorite-dynamic-section.tsx](../src/widgets/favorite/ui/favorite-dynamic-section.tsx), [ClientFavoriteButton.tsx](../src/widgets/favorite/ui/ClientFavoriteButton.tsx) still hold their own query/mutation hooks. Do not copy them into new code. The header's notification bell ([NotificationBellContent.tsx](../src/widgets/notification/ui/NotificationBellContent.tsx)) is an accepted container: it sits in the global header, so no view can own its data.
 
 ## Data fetching
 
@@ -158,6 +158,14 @@ http.get<never, never, MockResponse<UniversitiesResponse>>(apiUrl('/universities
 **Why:** an untyped or copied shape keeps compiling after the real type changes, so mock mode drifts silently — the old `University` mock still returned `universityCode` long after the type moved to `code`. With the generic, `pnpm typecheck` fails the moment the two diverge.
 
 Mock code imports enums as types only (`` `${ClubCategory}` ``). A runtime enum import pulls the SVG assets of `shared/model/type` into the Node unit tests.
+
+### `{ ok, message }` from a react-query fetcher, and `useQuery` with a swallowing default
+
+- A `queryFn` / `mutationFn` fetcher must not `try/catch` and return `{ ok, message }` or call `createErrorResponse`. It throws.
+- A component must not read with `useQuery` and paper over failure with a default (`const { data = [] } = useQuery(...)`). Read with `useSuspenseQuery` inside `AsyncBoundaryWithQuery`.
+- A `useMutation` must not omit `onError`. Show `toast.error(await getErrorMessage(error))`.
+
+**Why:** the envelope turns a failure into a value nobody checks, and a defaulted `useQuery` turns it into an empty screen. Both hide the failure from the user and from Sentry. See [`api-conventions.md`](./api-conventions.md) §6 Error handling for the one approved `useQuery` exception.
 
 ### Swallowing errors in Server Actions
 

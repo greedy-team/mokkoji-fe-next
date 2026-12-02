@@ -18,11 +18,10 @@ export function getNotificationListOptions(params: {
   });
 }
 
-export function getUnreadCountOptions(enabled: boolean) {
+export function getUnreadCountOptions() {
   return queryOptions({
     queryKey: [...notificationBaseKey, 'unread-count'],
     queryFn: () => getClientUnreadCount(),
     staleTime: 0,
-    enabled,
   });
 }

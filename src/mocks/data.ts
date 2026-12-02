@@ -12,12 +12,12 @@ import type {
   ClubApplicationType,
   MyClubMasterApplicationType,
 } from '@/entities/my/model/type';
-import type { AdminClub } from '@/entities/admin/model/types';
 import type {
+  AdminClub,
   AdminInfo,
   ClubApplication,
   ClubMasterApplication,
-} from '@/features/admin/model/dashboard-types';
+} from '@/entities/admin/model/types';
 
 // 런타임에 enum을 import하면 SVG 자산까지 끌려와 Node 테스트가 깨지므로 enum 값의 문자열 유니온으로 다룬다
 export type MockCategory = `${ClubCategory}`;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { ApplicationStatus } from '@/features/admin/model/dashboard-types';
+import type { ApplicationStatus } from '@/entities/admin/model/types';
 import { ClubCategoryLabel, ClubCategory } from '@/shared/model/type';
 import RejectReasonViewDialog from '@/shared/ui/RejectReasonViewDialog';
 import TableDataCell from './TableDataCell';

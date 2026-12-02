@@ -5,7 +5,7 @@ import { toast } from 'react-toastify';
 import type {
   ClubApplication,
   ApplicationStatus,
-} from '@/features/admin/model/dashboard-types';
+} from '@/entities/admin/model/types';
 import ApplicationTableRow from '@/features/admin/ui/ApplicationTableRow';
 import SubTabButton from '@/features/admin/ui/SubTabButton';
 import TableHeaderCell from '@/features/admin/ui/TableHeaderCell';

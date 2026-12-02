@@ -2,12 +2,12 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { toast } from 'react-toastify';
+import type { ApplicationCardItem } from '@/features/admin/model/dashboard-types';
 import type {
   ClubMasterApplication,
   ClubApplication,
   ApplicationStatus,
-  ApplicationCardItem,
-} from '@/features/admin/model/dashboard-types';
+} from '@/entities/admin/model/types';
 import ApplicationCard from '@/features/admin/ui/ApplicationCard';
 import ApproveCompleteDialog from '@/features/admin/ui/ApproveCompleteDialog';
 import SubTabButton from '@/features/admin/ui/SubTabButton';

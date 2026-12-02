@@ -8,6 +8,7 @@ import { Button } from '@/shared/ui/button';
 import { Eye, EyeOff } from 'lucide-react';
 import DotsPulseLoader from '@/shared/ui/DotsPulseLoader';
 import headerMokkojiLogoIcon from '@/shared/assets/images/header/mokkojiLogo.svg';
+import postDashboardLogin from '@/features/admin/api/postDashboardLogin';
 
 export default function DashboardLoginPage() {
   const router = useRouter();
@@ -24,25 +25,15 @@ export default function DashboardLoginPage() {
     setIsSubmitting(true);
     setErrorMessage('');
 
-    try {
-      const res = await fetch('/api/auth/dashboard-login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ loginId, password }),
-      });
-      const data = await res.json();
+    const result = await postDashboardLogin({ loginId, password });
+    setIsSubmitting(false);
 
-      if (!res.ok || !data.ok) {
-        setErrorMessage(data.message ?? '아이디 또는 비밀번호를 확인해주세요.');
-        return;
-      }
-
-      router.push('/dashboard');
-    } catch {
-      setErrorMessage('로그인 중 오류가 발생했습니다.');
-    } finally {
-      setIsSubmitting(false);
+    if (!result.ok) {
+      setErrorMessage(result.message ?? '아이디 또는 비밀번호를 확인해주세요.');
+      return;
     }
+
+    router.push('/dashboard');
   };
 
   return (

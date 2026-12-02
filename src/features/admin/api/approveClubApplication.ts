@@ -1,11 +1,11 @@
-'use server';
-
-import api from '@/shared/api/dashboard-api';
+import dashboardClientApi from '@/shared/api/dashboard-client-api';
 import createErrorResponse from '@/shared/lib/error-message';
 
 async function approveClubApplication(applicationId: number) {
   try {
-    await api.patch(`admin/club-applications/${applicationId}/approve`);
+    await dashboardClientApi.patch(
+      `admin/club-applications/${applicationId}/approve`,
+    );
     return {
       ok: true,
       message: '동아리 생성 신청을 승인했습니다.',

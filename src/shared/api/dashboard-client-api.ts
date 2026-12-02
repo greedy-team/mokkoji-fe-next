@@ -1,6 +1,8 @@
 import ky from 'ky';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
+// 로그인 실패도 401 이므로 인증 요청 자체는 갱신·재시도하지 않는다
+const AUTH_PATH = '/admin/auth/';
 
 // 동시에 여러 요청이 401 을 받아도 갱신은 한 번만 보낸다
 let refreshing: Promise<boolean> | null = null;
@@ -36,7 +38,9 @@ const dashboardClientApi = ky.create({
     ],
     afterResponse: [
       async (request, _options, response) => {
-        if (response.status !== 401) return response;
+        if (response.status !== 401 || request.url.includes(AUTH_PATH)) {
+          return response;
+        }
         const isRefreshed = await refreshTokens();
         return isRefreshed ? ky(request, { credentials: 'include' }) : response;
       },

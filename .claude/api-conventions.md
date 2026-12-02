@@ -11,10 +11,9 @@ All HTTP goes through a preconfigured ky instance in `shared/api/`.
 | `shared/api/server-api.ts`    | server       | none                                      | Anonymous reads whose response is identical for everyone |
 | `shared/api/auth-api.ts`      | server only  | forwards the user's auth cookies, auto-injected | Reads and Server Actions whose response is per-user |
 | `shared/api/client-api.ts`    | browser only | backend HttpOnly cookies (`credentials: 'include'`) | Client-side reads and mutations, straight to the backend |
-| `shared/api/dashboard-api.ts` | server only  | forwards the admin auth cookies, auto-injected | Admin dashboard reads and Server Actions          |
 | `shared/api/dashboard-client-api.ts` | browser only | backend admin HttpOnly cookies (`credentials: 'include'`) | Admin dashboard client-side reads and mutations |
 
-`auth-api`, `dashboard-api`, and every `getServer*` function import `'server-only'`. `client-api` and `dashboard-client-api` throw if they are reached on the server. These two guards are the enforcement.
+`auth-api` and every `getServer*` function import `'server-only'`. `client-api` and `dashboard-client-api` throw if they are reached on the server. These two guards are the enforcement.
 
 `client-api` has `prefixUrl` set to the backend (`NEXT_PUBLIC_API_URL`), so paths are backend paths with no leading slash: `clientApi.get('favorites')`.
 
@@ -87,11 +86,11 @@ browser : client component → queries.ts → getClient*() → clientApi ──(
 server  : RSC / Server Action → auth-api ──(forwards the two auth cookies + Origin)──▶ backend
 ```
 
-- **No proxy Route Handlers.** The browser calls the backend directly. Route Handlers remain only where a server-side call must hand the backend's `Set-Cookie` to the browser with `relaySetCookies`: the Kakao OAuth callback and the dashboard login (`api/auth/dashboard-login`).
+- **No proxy Route Handlers.** The browser calls the backend directly. Route Handlers remain only where a server-side call must hand the backend's `Set-Cookie` to the browser with `relaySetCookies`: the Kakao OAuth callback. The dashboard has none — see the next bullet.
 - **Token refresh** happens in two places, both sending the `refresh_token` cookie to `users/auth/refresh`:
   - middleware, before a server render, when the access token is missing or about to expire (`needsTokenRefresh`); the new cookies go to the browser and to the same request's RSC (`applySetCookie`).
   - `client-api`, when a browser request gets 401; it refreshes once (shared across concurrent requests) and retries.
-- **Admin dashboard** uses its own cookies, `admin_access_token` / `admin_refresh_token`, so an admin login never overwrites a user login in the same browser. The backend reads only the admin cookies on `/admin/**` and only the user cookies elsewhere. Refresh goes to `admin/auth/refresh` from the same two places: `middleware/dashboard-auth.ts` and `dashboard-client-api` on 401. Logout is a browser call to `admin/auth/logout` (`useDashboardLogout`), whose response expires both cookies directly; the backend returns the expired cookies even for a missing or expired token. When the dashboard page cannot load the admin info, it renders `DashboardForceLogout`, which runs the same logout in the browser — a plain redirect to the login page would bounce back, because the middleware still sees the cookies.
+- **Admin dashboard** is browser-only: login, every read, approve/reject, delete and logout go through `dashboard-client-api`, and the page renders its data on the client (`next/dynamic` with `ssr: false`, see [AdminDashboardPage.tsx](../src/views/admin/ui/AdminDashboardPage.tsx)). The backend sets and expires the cookies on its own responses, so no Route Handler relays them. Adding any server-side request to the dashboard needs the developer's approval first — see [`forbidden.md`](./forbidden.md) § Server-side requests in the dashboard. It uses its own cookies, `admin_access_token` / `admin_refresh_token`, so an admin login never overwrites a user login in the same browser. The backend reads only the admin cookies on `/admin/**` and only the user cookies elsewhere. Refresh goes to `admin/auth/refresh` from the same two places: `middleware/dashboard-auth.ts` and `dashboard-client-api` on 401. Logout is a browser call to `admin/auth/logout` (`useDashboardLogout`), whose response expires both cookies directly; the backend returns the expired cookies even for a missing or expired token. When the dashboard page cannot load the admin info, it renders `DashboardForceLogout`, which runs the same logout in the browser — a plain redirect to the login page would bounce back, because the middleware still sees the cookies.
 - **Who is logged in** comes from the backend, not from a cookie value. `getSession()` (`shared/lib/cookie-session.ts`) calls `GET users` and is `cache`-wrapped, so one request makes one call no matter how many components ask. The root layout passes its result to `AppSessionProvider`; client components read `useSession()` and never fetch it again. App Router keeps layouts across navigations, so the server call happens on a full load and on pages that check the role themselves (admin layouts, post-recruitment, my page).
 - **State-changing requests** from the server carry `Origin: NEXT_PUBLIC_BASE_URL`, because the backend checks the origin of cookie-authenticated POST/PUT/PATCH/DELETE.
 
@@ -101,7 +100,7 @@ A client component reads with `useSuspenseQuery(get{Name}Options())`; the `query
 
 `useSuspenseQuery` also runs during server rendering, where `client-api` throws. Render such a subtree on the client only — `next/dynamic` with `ssr: false` — inside `AsyncBoundaryWithQuery`. Reference: [favorite-list-section.tsx](../src/widgets/favorite/ui/favorite-list-section.tsx).
 
-Server prefetch (`getServer*` + `prefetchQuery` + `HydrationBoundary`) is still the pattern for data that must be in the first HTML, such as SEO content or the dashboard ([prefetchAdminClubs.ts](../src/entities/admin/api/prefetchAdminClubs.ts)). `getServerQueryClient` is `cache`-wrapped, so one client is shared per request. Wrap suspending subtrees in `AsyncBoundaryWithQuery` (not bare `Suspense`) so an error reset also resets the query cache.
+Server prefetch (`getServer*` + `prefetchQuery` + `HydrationBoundary`) is still the pattern for data that must be in the first HTML, such as SEO content. `getServerQueryClient` is `cache`-wrapped, so one client is shared per request. Wrap suspending subtrees in `AsyncBoundaryWithQuery` (not bare `Suspense`) so an error reset also resets the query cache.
 
 Reference: [favorite-page.tsx](../src/views/favorite/ui/favorite-page.tsx) + [favorite-item-section.tsx](../src/widgets/favorite/ui/favorite-item-section.tsx).
 
@@ -169,7 +168,7 @@ export function getFavoriteListOptions(params: { page: number; size: number }) {
 - **Consumers** spread the options: `useSuspenseQuery(getFavoriteListOptions(params))`. Reach for `.queryKey` alone only when prefetching with a different `queryFn`.
 - **staleTime** comes from the layout's `QueryProvider` default: 10 minutes under `[universityCode]` and the root `(home)`, 0 under `(admin)/dashboard`. Override it in an options function only with a written reason. The favorites list sets `staleTime: 0` so it is always refetched when the page is opened.
 - Other per-query options (`enabled`, `getNextPageParam`) belong in the options function, not in the component.
-- To prefetch an infinite query, override `queryFn` with the server fetcher while spreading the options — see [prefetchAdminClubs.ts](../src/entities/admin/api/prefetchAdminClubs.ts).
+- To prefetch an infinite query, override `queryFn` with the server fetcher while spreading the options into `prefetchInfiniteQuery`.
 
 ## 7. API function file conventions
 

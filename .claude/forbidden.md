@@ -83,9 +83,17 @@ Exceptions: the middleware (Edge Runtime) uses native `fetch` for token refresh.
 ### Crossing the server/client boundary with the wrong client
 
 - `client-api` on the server — throws at runtime by design.
-- `auth-api` / `dashboard-api` / any `getServer*` imported into a client component — `server-only` breaks the build.
+- `auth-api` / any `getServer*` imported into a client component — `server-only` breaks the build.
 
 Do not delete a `'server-only'` import to make an error go away. It means the call belongs on the other side — a client component uses its `getClient*` fetcher through `client-api` instead.
+
+### Server-side requests in the dashboard
+
+The admin dashboard (`app/(admin)/dashboard`, and the `admin` slices it renders) calls the backend from the browser only, through `dashboard-client-api`. **Before adding any server-side request to it — an RSC fetch, a `getServer*` prefetch, a Server Action, a Route Handler, or a new server ky instance — stop and get the developer's explicit approval.** Explain why the browser cannot make the call, then wait. Do not add it first and mention it afterwards.
+
+The only exception already approved is the middleware's admin token refresh (`middleware/dashboard-auth.ts`), which decides whether the page may open at all.
+
+**Why:** the dashboard is admin-only, needs no SEO, and its data is per-admin. Every server hop added `browser → Next → backend` latency, serialized Server Actions, and a second copy of the auth plumbing (`dashboard-api`, `requestByAdmin`, relay Route Handlers) that drifted from the browser one. The browser already holds the admin cookies, so a server request is extra machinery with no benefit unless the developer decides otherwise.
 
 ### Inline `queryKey` — reads and invalidation alike
 

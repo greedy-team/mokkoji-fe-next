@@ -200,13 +200,12 @@ Reads sit in `entities` so every layer above can reach the key; mutations sit in
 
 - One function per file, default export, filename matching the function name (`getClientFavoriteList.ts`). Group only when the functions are one CRUD unit on one resource (`comment-api.ts`).
 - Name as HTTP verb + resource: `getServerFavoriteList`, `postClubRegister`, `patchRecruitmentForm`, `deleteEmail`. Read fetchers additionally carry the `Client` / `Server` marker.
-- The backend envelope is [`ApiResponse<T>`](../src/shared/model/type.ts) — `{ ok, message, data, error, status }`. Type the response with it and return `response.data`, so components never see the envelope:
+- The backend wraps every success body as `{ data: T }` ([`ApiResponse<T>`](../src/shared/model/type.ts), mirroring the backend's `APISuccessResponse`). Type the response with it and return `response.data`, so components never see the envelope. A non-2xx response never reaches `.json()` — ky throws `HTTPError` — so do not add `?? []` / `?? null` fallbacks for a missing `data`, and do not read `ok` / `status` / `message` off the body; those belong to the Server Action result, not to the backend response:
 
   ```ts
   const response = await api.get('clubs', { searchParams }).json<ApiResponse<ClubsResponse>>();
   ```
 
-  A few older fetchers inline `.json<{ data: T }>()`; prefer `ApiResponse<T>` in new code.
 
 - Request/response types go next to the function or in `{domain}/model/type.ts`.
 - After a mutation, burst the matching server cache tag (section 5) and invalidate the matching react-query key prefix (section 6).

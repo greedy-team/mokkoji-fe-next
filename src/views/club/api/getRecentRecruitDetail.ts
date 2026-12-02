@@ -19,13 +19,6 @@ async function getRecentRecruitDetail(id: number) {
         })
         .json();
     }
-    if (!response.data)
-      return {
-        ok: response.ok,
-        status: response.status,
-        message: response.message,
-        data: undefined,
-      };
     return {
       ok: true,
       data: response.data,

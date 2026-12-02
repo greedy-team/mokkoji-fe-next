@@ -30,7 +30,7 @@ export default async function getClubManageInfo({ role }: ClubManageInfoProps) {
         .get('clubs', { searchParams: { page: 1, size: 1000 } })
         .json<ApiResponse<ClubList>>();
 
-      const clubs = (response.data?.clubs ?? []).map((club) => ({
+      const clubs = response.data.clubs.map((club) => ({
         clubId: club.id,
         clubName: club.name,
       }));

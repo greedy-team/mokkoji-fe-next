@@ -30,7 +30,7 @@ async function getClientClubApplications({
       },
     })
     .json<ApiResponse<ClubApplicationsResponse>>();
-  return response.data?.applications ?? [];
+  return response.data.applications;
 }
 
 export default getClientClubApplications;

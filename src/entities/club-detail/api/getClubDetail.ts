@@ -19,7 +19,6 @@ async function getClubDetail(id: number) {
         })
         .json();
     }
-    if (!response.data) return { ok: false, message: '데이터 없음' };
     return {
       ok: true,
       data: response.data,

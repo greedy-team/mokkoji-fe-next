@@ -5,12 +5,9 @@ import categoryReligiousIcon from '@/shared/assets/images/category/종교.svg';
 import categorySportsIcon from '@/shared/assets/images/category/체육.svg';
 import categoryVolunteerSocialIcon from '@/shared/assets/images/category/봉사사회.svg';
 
+/** 백엔드 성공 응답(APISuccessResponse)의 본문. 실패 응답은 ky 가 HTTPError 로 던지므로 여기에 오지 않는다. */
 export interface ApiResponse<T> {
-  ok: boolean;
-  message: string | undefined;
-  data: T | undefined;
-  error: string | undefined;
-  status: number;
+  data: T;
 }
 
 export enum ClubCategory {

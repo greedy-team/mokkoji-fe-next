@@ -26,7 +26,6 @@ const getSession = cache(async (): Promise<Session | null> => {
     const response = await api
       .get('users', { cache: 'no-store' })
       .json<ApiResponse<UserInfoType>>();
-    if (!response.data) return null;
     return {
       user: response.data,
       role: response.data.role as UserRole,

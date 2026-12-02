@@ -12,7 +12,7 @@ async function getRecruitmentDetail(
       .get(`recruitments/${recruitmentId}`)
       .json();
 
-    return response.data ?? null;
+    return response.data;
   } catch {
     return null;
   }

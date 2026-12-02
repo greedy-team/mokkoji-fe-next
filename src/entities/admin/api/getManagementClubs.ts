@@ -1,5 +1,5 @@
 import dashboardClientApi from '@/shared/api/dashboard-client-api';
-import type { Pagination } from '@/shared/model/type';
+import type { ApiResponse, Pagination } from '@/shared/model/type';
 import type { AdminClub } from '@/entities/admin/model/types';
 
 interface Params {
@@ -25,7 +25,7 @@ async function getManagementClubs(params: Params): Promise<AdminClubsData> {
 
   const json = await dashboardClientApi
     .get('admin/clubs', { searchParams })
-    .json<{ data: AdminClubsData }>();
+    .json<ApiResponse<AdminClubsData>>();
 
   return json.data;
 }

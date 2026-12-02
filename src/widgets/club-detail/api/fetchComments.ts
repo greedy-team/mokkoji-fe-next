@@ -1,5 +1,6 @@
 import clientApi from '@/shared/api/client-api';
 import { ClubComment } from '@/entities/club-detail/model/type';
+import type { ApiResponse } from '@/shared/model/type';
 
 export default async function fetchComments(
   clubId: number,
@@ -7,8 +8,8 @@ export default async function fetchComments(
   try {
     const json = await clientApi
       .get(`comments/${clubId}`)
-      .json<{ data?: { comments?: ClubComment[] } }>();
-    return json.data?.comments ?? [];
+      .json<ApiResponse<{ comments: ClubComment[] }>>();
+    return json.data.comments;
   } catch {
     return [];
   }

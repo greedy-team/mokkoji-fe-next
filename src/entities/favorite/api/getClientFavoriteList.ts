@@ -1,5 +1,5 @@
 import clientApi from '@/shared/api/client-api';
-import type { FavoriteList } from '@/shared/model/type';
+import type { ApiResponse, FavoriteList } from '@/shared/model/type';
 
 interface GetClientFavoriteListParams {
   page: number;
@@ -14,7 +14,7 @@ async function getClientFavoriteList({
     .get('favorites', {
       searchParams: { page: String(page), size: String(size) },
     })
-    .json<{ data: FavoriteList }>();
+    .json<ApiResponse<FavoriteList>>();
   return json.data;
 }
 

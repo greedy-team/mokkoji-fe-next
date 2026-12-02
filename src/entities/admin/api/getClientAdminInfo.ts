@@ -14,7 +14,7 @@ async function getClientAdminInfo(): Promise<AdminInfo | null> {
     const response = await dashboardClientApi
       .get('admin/me')
       .json<ApiResponse<AdminInfo>>();
-    return response.data ?? null;
+    return response.data;
   } catch (error) {
     if (
       error instanceof HTTPError &&

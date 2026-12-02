@@ -6,7 +6,7 @@ async function getClientUniversities(): Promise<University[]> {
   const response = await clientApi
     .get('universities')
     .json<ApiResponse<UniversitiesResponse>>();
-  return response.data?.universities ?? [];
+  return response.data.universities;
 }
 
 export default getClientUniversities;

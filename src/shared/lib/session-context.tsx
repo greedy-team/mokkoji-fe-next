@@ -29,7 +29,6 @@ async function fetchSession(): Promise<Session | null> {
     const response = await clientApi
       .get('users')
       .json<ApiResponse<UserInfoType>>();
-    if (!response.data) return null;
     return {
       user: response.data,
       role: response.data.role as UserRole,

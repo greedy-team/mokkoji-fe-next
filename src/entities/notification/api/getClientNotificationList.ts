@@ -12,17 +12,7 @@ async function getClientNotificationList(params: {
     })
     .json<ApiResponse<NotificationsResponse>>();
 
-  return (
-    response.data ?? {
-      notifications: [],
-      pagination: {
-        page: params.page,
-        size: params.size,
-        totalPages: 0,
-        totalElements: 0,
-      },
-    }
-  );
+  return response.data;
 }
 
 export default getClientNotificationList;

@@ -28,7 +28,7 @@ async function getClientClubMasterApplications({
       },
     })
     .json<ApiResponse<ClubMasterApplicationsResponse>>();
-  return response.data?.applications ?? [];
+  return response.data.applications;
 }
 
 export default getClientClubMasterApplications;

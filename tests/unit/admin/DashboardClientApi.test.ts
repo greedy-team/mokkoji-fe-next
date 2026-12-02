@@ -11,6 +11,7 @@ let server: ReturnType<typeof setupServer>;
 let msw: typeof import('msw');
 let dashboardClientApi: typeof import('@/shared/api/dashboard-client-api').default;
 let getClientAdminInfo: typeof import('@/entities/admin/api/getClientAdminInfo').default;
+let mutations: typeof import('@/features/admin/api/mutations');
 let refreshCount = 0;
 
 const adminInfo = { role: 'MOKKOJI_ADMIN', universityCode: null };
@@ -22,6 +23,7 @@ before(async () => {
     .default;
   getClientAdminInfo = (await import('@/entities/admin/api/getClientAdminInfo'))
     .default;
+  mutations = await import('@/features/admin/api/mutations');
 
   server = createServer();
   server.listen({ onUnhandledRequest: 'error' });
@@ -118,5 +120,40 @@ describe('dashboardClientApi', () => {
       }),
     );
     assert.equal(refreshCount, 0);
+  });
+});
+
+describe('승인·거절 mutation', () => {
+  test('신청 종류에 맞는 승인 경로를 부른다', async () => {
+    const calledPaths: string[] = [];
+    server.use(
+      msw.http.patch(`${API_URL}/admin/*`, ({ request }) => {
+        calledPaths.push(new URL(request.url).pathname);
+        return msw.HttpResponse.json({ data: null });
+      }),
+    );
+    const { mutationFn } = mutations.approveApplicationMutationOptions();
+
+    await mutationFn({ kind: 'club', applicationId: 1 });
+    await mutationFn({ kind: 'master', applicationId: 2 });
+
+    assert.deepEqual(calledPaths, [
+      '/api/admin/club-applications/1/approve',
+      '/api/admin/club-master-applications/2/approve',
+    ]);
+  });
+
+  test('실패하면 값을 돌려주지 않고 예외를 던진다', async () => {
+    server.use(
+      msw.http.patch(
+        `${API_URL}/admin/club-applications/1/reject`,
+        () => new msw.HttpResponse(null, { status: 409 }),
+      ),
+    );
+    const { mutationFn } = mutations.rejectApplicationMutationOptions();
+
+    await assert.rejects(
+      mutationFn({ kind: 'club', applicationId: 1, rejectReason: '사유' }),
+    );
   });
 });
